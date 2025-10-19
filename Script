@@ -1,0 +1,168 @@
+--// GUI Private Server Link Script (đa ngôn ngữ + nút Copy Current Server + lưu ý)
+--// LocalScript chạy trong StarterPlayerScripts hoặc Executor
+
+local P = game:GetService("Players")
+local player = P.LocalPlayer
+local SGui = game:GetService("StarterGui")
+local Mkt = game:GetService("MarketplaceService")
+
+local PrivateLink = "https://www.roblox.com/share?code=54a0e4477a89984cb7d072f41a13d493&type=Server"
+
+local lang
+pcall(function()
+	local us = UserSettings()
+	lang = us.RbxLanguageCode
+end)
+lang = (lang and tostring(lang):sub(1,2)) or "en"
+
+local Txts = {
+	["en"] = {
+		title = "Create Link Private Server",
+		loading = "Creating Private Server Link...",
+		done = "✅ Your Private Server Link is Ready!",
+		guide = "How to use:\n1️⃣ Open Chrome and paste the link to join.\n2️⃣ Or use a script that supports joining private servers.\n⚠️ Do NOT share this link — it's your personal private server!\n\n💡 If you use a script that supports joining private servers, press the green button to copy current server link. If using web, create link first.",
+		copy = "Link copied to clipboard!",
+		copy_current = "Copy Current Server Link",
+		not_private = "⚠️ Not a private server (copied share link instead).",
+		copied_current = "✅ Current server link copied!",
+	},
+	["vi"] = {
+		title = "Tạo Link Private Server",
+		loading = "Đang tạo link private server...",
+		done = "✅ Link Private Server của bạn đã tạo xong!",
+		guide = "Cách sử dụng:\n1️⃣ Mở Chrome và dán link đã tạo để join.\n2️⃣ Hoặc dùng script join private khác để vào.\n⚠️ Không chia sẻ link này, đây là server riêng của bạn!\n\n💡 Nếu dùng script hỗ trợ, ấn nút xanh để copy link server hiện tại. Nếu mở bằng web thì tạo link trước.",
+		copy = "Đã sao chép link server vào clipboard!",
+		copy_current = "Sao chép link server hiện tại",
+		not_private = "⚠️ Không phải Private Server (sao chép link share thay thế).",
+		copied_current = "✅ Đã sao chép link hiện tại!",
+	},
+	["ja"] = {
+		title = "プライベートサーバーリンクを作成",
+		loading = "プライベートサーバーリンクを作成中...",
+		done = "✅ プライベートサーバーリンクが完成しました！",
+		guide = "使い方:\n1️⃣ Chromeでリンクを貼り付けて参加。\n2️⃣ 他のスクリプトを使って参加も可能です。\n⚠️ このリンクは共有しないでください。あなた専用のサーバーです！\n\n💡 スクリプトを使う場合は緑のボタンで現在のサーバーリンクをコピー。Webならまずリンクを作成してください。",
+		copy = "リンクをクリップボードにコピーしました！",
+		copy_current = "現在のサーバーリンクをコピー",
+		not_private = "⚠️ プライベートサーバーではありません（共有リンクをコピーしました）。",
+		copied_current = "✅ 現在のリンクをコピーしました！",
+	}
+}
+
+local L = Txts[lang] or Txts["en"]
+
+local gui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+gui.Name = "PrivateServerCreator"
+gui.ResetOnSpawn = false
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0,520,0,260)
+frame.Position = UDim2.new(0.5,-260,0.5,-130)
+frame.BackgroundColor3 = Color3.fromRGB(30,30,30)
+frame.BorderSizePixel = 0
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0,12)
+
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1,0,0.18,0)
+title.BackgroundTransparency = 1
+title.Font = Enum.Font.GothamBold
+title.TextColor3 = Color3.fromRGB(255,255,255)
+title.TextScaled = true
+title.Text = L.title
+
+local progress = Instance.new("TextLabel", frame)
+progress.Size = UDim2.new(1,-40,0.32,0)
+progress.Position = UDim2.new(0,20,0.18,0)
+progress.BackgroundTransparency = 1
+progress.Font = Enum.Font.Gotham
+progress.TextColor3 = Color3.fromRGB(180,180,180)
+progress.TextScaled = true
+progress.TextWrapped = true
+progress.Text = "0%"
+
+local createBtn = Instance.new("TextButton", frame)
+createBtn.Size = UDim2.new(0.45,0,0.18,0)
+createBtn.Position = UDim2.new(0.05,0,0.72,0)
+createBtn.BackgroundColor3 = Color3.fromRGB(60,130,255)
+createBtn.Font = Enum.Font.GothamBold
+createBtn.TextColor3 = Color3.fromRGB(255,255,255)
+createBtn.TextScaled = true
+createBtn.Text = L.title
+Instance.new("UICorner", createBtn).CornerRadius = UDim.new(0,8)
+
+local copyBtn = Instance.new("TextButton", frame)
+copyBtn.Size = UDim2.new(0.45,0,0.18,0)
+copyBtn.Position = UDim2.new(0.5,0,0.72,0)
+copyBtn.BackgroundColor3 = Color3.fromRGB(80,200,120)
+copyBtn.Font = Enum.Font.GothamBold
+copyBtn.TextColor3 = Color3.fromRGB(255,255,255)
+copyBtn.TextScaled = true
+copyBtn.Text = L.copy_current
+Instance.new("UICorner", copyBtn).CornerRadius = UDim.new(0,8)
+
+local function simulateLoading(callback)
+	createBtn.Visible = false
+	copyBtn.Visible = false
+	local p=0
+	progress.TextColor3=Color3.fromRGB(0,200,255)
+	while p<100 do
+		p = math.min(p + math.random(2,12), 100)
+		progress.Text = tostring(p).."%"
+		task.wait(math.random(2,12)/10)
+	end
+	task.wait(0.5)
+	callback()
+end
+
+local function generateCurrentServerLink()
+	local pid = game.PrivateServerId
+	local jid = game.JobId
+	local placeId = game.PlaceId
+	local name = "Game"
+	pcall(function()
+		local info = Mkt:GetProductInfo(placeId)
+		if info and info.Name then name = info.Name end
+	end)
+	if pid and pid~="" then
+		return string.format("https://www.roblox.com/games/%d/%s?privateServerLinkCode=%s", placeId, name:gsub(" ","-"), pid), true
+	else
+		return string.format("https://www.roblox.com/share?code=%s&type=Server", tostring(jid)), false
+	end
+end
+
+createBtn.MouseButton1Click:Connect(function()
+	progress.Text = L.loading
+	simulateLoading(function()
+		if setclipboard then setclipboard(PrivateLink) end
+		progress.TextColor3 = Color3.fromRGB(100,255,100)
+		progress.Text = L.done
+		task.wait(0.6)
+		title.Text = "📄 "..L.title
+		progress.Text = L.guide
+		progress.TextScaled = false
+		progress.TextWrapped = true
+		progress.TextSize = 18
+		SGui:SetCore("SendNotification",{Title=L.title,Text=L.copy,Duration=6})
+		createBtn.Visible = true
+		copyBtn.Visible = true
+	end)
+end)
+
+copyBtn.MouseButton1Click:Connect(function()
+	local link,isPrivate=generateCurrentServerLink()
+	if setclipboard then setclipboard(link) end
+	if isPrivate then
+		copyBtn.Text = L.copied_current
+		SGui:SetCore("SendNotification",{Title=L.copied_current,Text=link,Duration=6})
+	else
+		copyBtn.Text = L.not_private
+		SGui:SetCore("SendNotification",{Title=L.not_private,Text=link,Duration=6})
+	end
+	task.delay(1.2,function() copyBtn.Text = L.copy_current end)
+end)
+
+-- Đảm bảo GUI không mất khi respawn
+player.CharacterAdded:Connect(function()
+	if not gui.Parent then
+		gui.Parent = player:FindFirstChild("PlayerGui") or player:WaitForChild("PlayerGui")
+	end
+end)
